@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Plus, Trash2, Eye, Search, Edit2, Printer, RefreshCcw, X } from "lucide-react"
 import { getEspaciosLibres, getVehiculosActivos, registrarEntrada, verificarPlaca, type EspacioLibre, type VehiculoActivo } from "@/services/vehiculoService"
+import { useDebounce } from "@/lib/useDebounce"
 import { updateTicket, anularTicket } from "@/services/ticketService"
 import { generateEntryTicket } from "@/lib/ticketUtils"
 
@@ -276,8 +277,11 @@ export function VehicleRegistration() {
     generateEntryTicket(vehicle);
   }
 
+  // 防抖搜索：延迟 300ms 再执行筛选，减少高频输入导致的重复计算
+  const debouncedFilter = useDebounce(filterTicket, 300)
+
   const filteredVehicles = vehicles.filter((v) => {
-    if (filterTicket && !v.codigo_ticket.includes(filterTicket.toUpperCase()) && !v.placa.includes(filterTicket.toUpperCase())) return false
+    if (debouncedFilter && !v.codigo_ticket.includes(debouncedFilter.toUpperCase()) && !v.placa.includes(debouncedFilter.toUpperCase())) return false
     return true
   })
 

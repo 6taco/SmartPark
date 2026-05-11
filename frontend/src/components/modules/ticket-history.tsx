@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useCallback } from "react"
+import { useState, useEffect, useCallback, useMemo } from "react"
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Trash2, CalendarClock } from "lucide-react"
@@ -53,10 +53,24 @@ export function TicketHistory() {
         else setCurrentDate(subMonths(currentDate, 1));
     }
 
-    const filteredData = historyData.filter(t => {
+    const filteredData = useMemo(() => historyData.filter(t => {
         if (statusFilter === "all") return true;
         return t.estado === statusFilter;
-    });
+    }), [historyData, statusFilter]);
+
+    // --- 分页逻辑：每页 20 条，避免一次渲染全部 DOM ---
+    const PAGE_SIZE = 20;
+    const [currentPage, setCurrentPage] = useState(1);
+    const totalPages = Math.max(1, Math.ceil(filteredData.length / PAGE_SIZE));
+    const paginatedData = useMemo(() => {
+        const start = (currentPage - 1) * PAGE_SIZE;
+        return filteredData.slice(start, start + PAGE_SIZE);
+    }, [filteredData, currentPage]);
+
+    // 筛选条件变化时重置到第一页
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [statusFilter, historyData]);
 
     return (
         <div className="space-y-6">
@@ -134,10 +148,10 @@ export function TicketHistory() {
                                 </tr>
                             </thead>
                             <tbody>
-                                {filteredData.length === 0 ? (
+                                {paginatedData.length === 0 ? (
                                     <tr><td colSpan={6} className="text-center py-4 text-muted-foreground">当前筛选条件下没有工单记录</td></tr>
                                 ) : (
-                                    filteredData.map(t => (
+                                    paginatedData.map(t => (
                                         <tr key={t.id_ticket} className="border-b border-border hover:bg-muted/20">
                                             <td className="py-2 px-4 font-mono">{t.codigo_ticket}</td>
                                             <td className="py-2 px-4">{t.placa} <span className="text-xs text-muted-foreground">({t.tipo_vehiculo})</span></td>
@@ -169,6 +183,33 @@ export function TicketHistory() {
                                 )}
                             </tbody>
                         </table>
+                    </div>
+                )}
+
+                {/* --- 分页控件 --- */}
+                {filteredData.length > PAGE_SIZE && (
+                    <div className="flex items-center justify-between mt-4 pt-4 border-t border-border">
+                        <p className="text-sm text-muted-foreground">
+                            共 {filteredData.length} 条记录，第 {currentPage}/{totalPages} 页
+                        </p>
+                        <div className="flex items-center gap-2">
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                disabled={currentPage <= 1}
+                                onClick={() => setCurrentPage(p => p - 1)}
+                            >
+                                上一页
+                            </Button>
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                disabled={currentPage >= totalPages}
+                                onClick={() => setCurrentPage(p => p + 1)}
+                            >
+                                下一页
+                            </Button>
+                        </div>
                     </div>
                 )}
             </Card>

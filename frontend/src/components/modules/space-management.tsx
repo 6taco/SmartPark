@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useMemo, useCallback } from "react"
+import { useState, useEffect, useMemo, useCallback, memo } from "react"
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -244,6 +244,52 @@ function CapacityAlert({ show, onClose }: { show: boolean, onClose: () => void }
   )
 }
 
+// --- 车位按钮组件（React.memo 优化，避免40个车位不必要的重渲染） ---
+const SpaceButton = memo(function SpaceButton({
+  space,
+  onClick,
+}: {
+  space: Space
+  onClick: (space: Space) => void
+}) {
+  const getSpaceClass = (status: SpaceStatus) => {
+    switch (status) {
+      case "libre":
+        return "bg-green-100 text-green-700 hover:bg-green-200"
+      case "ocupado":
+        return "bg-red-100 text-red-700 opacity-80 cursor-not-allowed"
+      case "reservado":
+        return "bg-yellow-100 text-yellow-700 hover:bg-yellow-200"
+    }
+  }
+
+  const getSpaceIcon = (status: SpaceStatus) => {
+    switch (status) {
+      case "libre":
+        return <CheckCircle className="w-4 h-4" />
+      case "ocupado":
+        return <Car className="w-4 h-4" />
+      case "reservado":
+        return <Lock className="w-4 h-4" />
+    }
+  }
+
+  return (
+    <Button
+      variant="outline"
+      className={`h-20 flex flex-col items-center justify-center p-2 text-center ${getSpaceClass(space.status)}`}
+      onClick={() => onClick(space)}
+      disabled={space.status === "ocupado"}
+    >
+      <span className="font-bold text-lg">{space.id}</span>
+      <div className="mt-1">{getSpaceIcon(space.status)}</div>
+      {space.status === "ocupado" && (
+        <span className="text-xs font-mono mt-1">{space.vehiclePlate}</span>
+      )}
+    </Button>
+  )
+})
+
 // --- COMPONENTE PRINCIPAL: GESTIÓN DE ESPACIOS ---
 
 export function SpaceManagement() {
@@ -340,39 +386,15 @@ export function SpaceManagement() {
     }
   }
 
-  // Manejador para clic en un espacio del mapa
-  const handleSpaceClick = (space: Space) => {
+  // Manejador para clic en un espacio del mapa（useCallback 保证引用稳定，配合 React.memo）
+  const handleSpaceClick = useCallback((space: Space) => {
     if (space.status === "libre") {
       setModalSpace(space) // Abrir modal de reserva (HU8)
     }
     if (space.status === "reservado") {
       setDetailsSpace(space) // Abrir modal de detalles
     }
-  }
-
-  // --- Renderizado del Mapa (HU7) ---
-  const getSpaceClass = (status: SpaceStatus) => {
-    switch (status) {
-      // ESTILO VERDE RESTAURADO
-      case "libre":
-        return "bg-green-100 text-green-700 hover:bg-green-200"
-      case "ocupado":
-        return "bg-red-100 text-red-700 opacity-80 cursor-not-allowed"
-      case "reservado":
-        return "bg-yellow-100 text-yellow-700 hover:bg-yellow-200"
-    }
-  }
-
-  const getSpaceIcon = (status: SpaceStatus) => {
-    switch (status) {
-      case "libre":
-        return <CheckCircle className="w-4 h-4" />
-      case "ocupado":
-        return <Car className="w-4 h-4" />
-      case "reservado":
-        return <Lock className="w-4 h-4" />
-    }
-  }
+  }, [])
 
   if (loading) {
     return (
@@ -464,23 +486,11 @@ export function SpaceManagement() {
         </h2>
         <div className="grid grid-cols-5 sm:grid-cols-10 gap-2">
           {spaces.map((space) => (
-            <Button
+            <SpaceButton
               key={space.id}
-              variant="outline"
-              className={`h-20 flex flex-col items-center justify-center p-2 text-center ${getSpaceClass(
-                space.status,
-              )}`}
-              onClick={() => handleSpaceClick(space)}
-              disabled={space.status === "ocupado"}
-            >
-              <span className="font-bold text-lg">{space.id}</span>
-              <div className="mt-1">{getSpaceIcon(space.status)}</div>
-              {space.status === "ocupado" && (
-                <span className="text-xs font-mono mt-1">
-                  {space.vehiclePlate}
-                </span>
-              )}
-            </Button>
+              space={space}
+              onClick={handleSpaceClick}
+            />
           ))}
         </div>
       </Card>

@@ -1,17 +1,19 @@
 "use client"
 
-import { useState, type Dispatch, type SetStateAction } from "react"
+import { useState, lazy, Suspense, type Dispatch, type SetStateAction } from "react"
 import { Sidebar } from "./sidebar"
 import { Header } from "./header"
 
 import { DashboardOverview } from "./dashboard-overview"
-import { VehicleRegistration } from "./modules/vehicle-registration"
-import { ExitAndBilling } from "./modules/exit-and-billing"
-import { TicketHistory } from "./modules/ticket-history"
-import { SpaceManagement } from "./modules/space-management"
-import { Administration } from "./modules/administration"
-import { ReportsModule } from "./modules/reports"
 import { Layout } from "../app/layout"
+
+// --- 代码分割：按模块懒加载，首屏只加载概览页 ---
+const VehicleRegistration = lazy(() => import("./modules/vehicle-registration").then(m => ({ default: m.VehicleRegistration })))
+const ExitAndBilling = lazy(() => import("./modules/exit-and-billing").then(m => ({ default: m.ExitAndBilling })))
+const TicketHistory = lazy(() => import("./modules/ticket-history").then(m => ({ default: m.TicketHistory })))
+const SpaceManagement = lazy(() => import("./modules/space-management").then(m => ({ default: m.SpaceManagement })))
+const Administration = lazy(() => import("./modules/administration").then(m => ({ default: m.Administration })))
+const ReportsModule = lazy(() => import("./modules/reports").then(m => ({ default: m.ReportsModule })))
 
 
 interface DashboardProps {
@@ -63,7 +65,14 @@ export function Dashboard({ userName, userRole, onLogout }: DashboardProps) {
       userName={userName}
       onLogout={onLogout}
     >
-      {renderModule()}
+      <Suspense fallback={
+        <div className="flex items-center justify-center h-64">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+          <span className="ml-3 text-muted-foreground">加载模块中...</span>
+        </div>
+      }>
+        {renderModule()}
+      </Suspense>
     </Layout>
   )
 }

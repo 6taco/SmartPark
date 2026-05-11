@@ -8,6 +8,7 @@ import { AlertCircle, CheckCircle, Printer, Search, RefreshCcw, MousePointerClic
 import { buscarTicketPorPlaca, procesarPago } from "@/services/ticketService";
 import type { Ticket } from "@/services/ticketService";
 import { getVehiculosActivos, type VehiculoActivo } from "@/services/vehiculoService";
+import { useDebounce } from "@/lib/useDebounce";
 import { generateExitTicket } from "@/lib/ticketUtils";
 import { DetailModal } from "./vehicle-registration";
 
@@ -123,10 +124,13 @@ export function ExitAndBilling() {
     return `${h}h ${m}m`;
   };
 
+  // 防抖搜索：延迟 300ms 再筛选，减少 API 请求频率
+  const debouncedListFilter = useDebounce(listFilter, 300);
+
   // Filtrar la lista visualmente
   const filteredVehicles = vehicles.filter(v =>
-    v.placa.includes(listFilter.toUpperCase()) ||
-    v.codigo_ticket.includes(listFilter.toUpperCase())
+    v.placa.includes(debouncedListFilter.toUpperCase()) ||
+    v.codigo_ticket.includes(debouncedListFilter.toUpperCase())
   );
 
   return (
